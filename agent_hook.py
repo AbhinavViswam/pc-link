@@ -1,5 +1,5 @@
 """
-Tells JARVIS Link what an AI agent on this PC is doing, so JARVIS on the phone can say when it has finished or is
+Tells Ryu Link what an AI agent on this PC is doing, so Ryu on the phone can say when it has finished or is
 waiting for you. Tray → Watch AI agents sets it up in Claude Code, Antigravity and Codex; any other agent that can run a
 command on its events can use it too:
 
@@ -9,7 +9,7 @@ The event's details arrive as JSON on stdin (from Codex, as the last argument). 
 project folder, a session id and the state are passed on: never prompts, code, messages or what a tool was doing.
 
 Standard library only, and always exits at once with 0: it must never slow down or block the agent, whether or not
-JARVIS Link is running.
+Ryu Link is running.
 """
 import json
 import os
@@ -74,19 +74,19 @@ def main() -> None:
         return
     session = str(p.get("session_id") or p.get("conversationId") or p.get("thread-id") or p.get("conversation_id") or agent)[:64]
     frame = json.dumps({"t": "agent", "agent": agent, "session": session, "project": project_of(p), "state": state}).encode()
-    # 0.1 s: on this PC JARVIS Link answers in under a millisecond, and Windows spends half a second retrying a port
-    # nobody is listening on — which, after every tool call, would slow the agent down whenever JARVIS Link is off.
+    # 0.1 s: on this PC Ryu Link answers in under a millisecond, and Windows spends half a second retrying a port
+    # nobody is listening on — which, after every tool call, would slow the agent down whenever Ryu Link is off.
     with socket.create_connection(("127.0.0.1", PORT), timeout=0.1) as s:
         s.settimeout(0.5)
         s.sendall(struct.pack(">I", len(frame)) + frame)
-        s.recv(256)  # the reply, so JARVIS Link isn't left writing to a closed connection
+        s.recv(256)  # the reply, so Ryu Link isn't left writing to a closed connection
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception:
-        pass  # JARVIS Link not running, or anything else: the agent carries on regardless
+        pass  # Ryu Link not running, or anything else: the agent carries on regardless
     if len(sys.argv) > 1 and sys.argv[1].lower() == "antigravity":
         print("{}")  # Antigravity reads a hook's output as JSON: an empty answer changes nothing
     sys.exit(0)

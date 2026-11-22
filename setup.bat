@@ -12,5 +12,5 @@ if not exist ".venv\Scripts\python.exe" (
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 ( pause & exit /b 1 )
 echo.
-echo Ready. Start JARVIS Link with start.bat.
+echo Ready. Start Ryu Link with start.bat.
 pause

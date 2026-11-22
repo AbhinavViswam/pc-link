@@ -1,8 +1,8 @@
 """
-JARVIS Link — lets JARVIS on your phone do a few things on this PC, over your home Wi-Fi (or from anywhere, with
+Ryu Link — lets Ryu on your phone do a few things on this PC, over your home Wi-Fi (or from anywhere, with
 Tailscale).
 
-  "Open my JARVIS project on the laptop", "open Spotify on the PC", "send this link to my laptop",
+  "Open my Ryu project on the laptop", "open Spotify on the PC", "send this link to my laptop",
   "lock the laptop", "pause the music on the PC", "is the laptop on?"
 
 How it's kept safe
@@ -48,7 +48,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-APP = "JARVIS Link"
+APP = "Ryu Link"
 VERSION = 1
 PORT = 47800
 SERVICE = "_jarvislink._tcp.local."
@@ -154,7 +154,7 @@ def _config_unreadable() -> str:
         shutil.copy2(CONFIG_FILE, CONFIG_BAD)
     except OSError:
         pass
-    text = ("config.json has a mistake in it (a copy is in config.json.bad), so JARVIS Link is using the settings it "
+    text = ("config.json has a mistake in it (a copy is in config.json.bad), so Ryu Link is using the settings it "
             "had. Fix it in tray → Settings: in a path write \\\\ or / instead of \\.")
     log.warning("config.json can't be read (copied to %s); kept the old settings and this PC's id", CONFIG_BAD.name)
     return text
@@ -273,7 +273,7 @@ def update_config(**changes) -> bool:
         CONFIG.update(changes)
         c = _read_config()
         if c is None:
-            log.warning("config.json can't be read: %s changed until JARVIS Link restarts", ", ".join(changes))
+            log.warning("config.json can't be read: %s changed until Ryu Link restarts", ", ".join(changes))
             return False
         c.update(changes)
         _take_config(c)
@@ -323,7 +323,7 @@ def open_box(key: bytes, box: str, aad: bytes) -> tuple[dict, bytes]:
 class Replays:
     """
     Nonces seen in the last few minutes: the same request twice is refused. Kept on disk too (when given a file), so
-    a request recorded on the network can't be played again just after JARVIS Link restarts.
+    a request recorded on the network can't be played again just after Ryu Link restarts.
     """
 
     _REC = struct.Struct("<12sd")    # nonce, when seen
@@ -458,7 +458,7 @@ PAIRING = Pairing()
 def handle_pair(req: dict, peer: str = "") -> dict:
     secret = PAIRING.take()
     if secret is None:
-        return {"ok": False, "error": "No pairing code is showing on the PC. Choose Pair a phone in the JARVIS Link tray menu."}
+        return {"ok": False, "error": "No pairing code is showing on the PC. Choose Pair a phone in the Ryu Link tray menu."}
     try:
         body, _ = open_box(secret, req.get("box", ""), b"pair:" + AGENT_ID.encode())
     except Exception:
@@ -777,7 +777,7 @@ def _task_reply(t: dict) -> tuple[bool, str, dict]:
 def _orion_absent() -> str | None:
     st = ORION_STATE.status()
     if not st["paired"]:
-        return "Orion isn't connected to JARVIS Link on the laptop."
+        return "Orion isn't connected to Ryu Link on the laptop."
     if not st["running"]:
         return "Orion isn't running on the laptop."
     return None
@@ -856,8 +856,8 @@ def phone_listening() -> bool:
     return time.time() - _phone_seen["t"] < PHONE_LISTENING_S
 
 
-# JARVIS running on a phone: its watcher listening (above), or its plain check-in ("hello", every 40 s or so while
-# it runs). Only for showing that JARVIS is there: Orion's phone tasks still need the watcher (phone_listening).
+# Ryu running on a phone: its watcher listening (above), or its plain check-in ("hello", every 40 s or so while
+# it runs). Only for showing that Ryu is there: Orion's phone tasks still need the watcher (phone_listening).
 _jarvis_seen = {"t": 0.0}
 
 
@@ -866,7 +866,7 @@ def jarvis_running() -> bool:
 
 
 def act_hello(args):
-    """A running JARVIS checking in, so Orion can show it's there."""
+    """A running Ryu checking in, so Orion can show it's there."""
     _jarvis_seen["t"] = time.time()
     return True, "", None
 
@@ -916,7 +916,7 @@ EVENT_FIELDS = {
     "memory_request": {},
     # One private mode (ORION_LOCAL_BRAIN_PLAN.md P3): the newest change wins; follows = Orion keeps them too.
     "privacy": {"on": bool, "kinds": "kinds", "updated": 25, "follows": bool},
-    # Talking out loud (ORION_JARVIS_TALK_PLAN.md): Orion runs the conversation, the phone speaks JARVIS's lines.
+    # Talking out loud (ORION_JARVIS_TALK_PLAN.md): Orion runs the conversation, the phone speaks Ryu's lines.
     "talk_request": {"moment": 24, "facts": 1500, "urgent": bool},
     "talk_line": {"talk": 16, "n": int, "text": 300, "moment": 24},
     "talk_done": {"talk": 16, "n": int, "ok": bool},
@@ -1037,7 +1037,7 @@ def orion_op(op: str, body: dict) -> tuple[bool, str, object]:
         if action not in PHONE_ACTIONS:
             return False, f"The phone can't {action}.", None
         if not phone_listening():
-            return False, "Your phone isn't listening right now: JARVIS has to be running on it.", None
+            return False, "Your phone isn't listening right now: Ryu has to be running on it.", None
         args = body.get("args") if isinstance(body.get("args"), dict) else {}
         # One phone does it: the one listening most recently (not every phone ever paired, twice over).
         to = _phone_seen.get("device")
@@ -1063,7 +1063,7 @@ def orion_op(op: str, body: dict) -> tuple[bool, str, object]:
             return False, "No such file.", None
         try:
             p.resolve().relative_to(HOME.resolve())
-            return False, "JARVIS Link's own files (its keys and settings) are never sent.", None
+            return False, "Ryu Link's own files (its keys and settings) are never sent.", None
         except ValueError:
             pass
         if p.stat().st_size > MAX_FILE:
@@ -1084,7 +1084,7 @@ def orion_op(op: str, body: dict) -> tuple[bool, str, object]:
     if op == "status":
         return True, "", {"phones": len(paired()), "pc_name": PC_NAME, "phone_listening": phone_listening(),
                           "jarvis_running": jarvis_running()}
-    return False, f"JARVIS Link doesn't know {op}.", None
+    return False, f"Ryu Link doesn't know {op}.", None
 
 
 def handle_orion(req: dict) -> dict:
@@ -1111,12 +1111,12 @@ def handle_orion(req: dict) -> dict:
                 ORION_FILE.unlink(missing_ok=True)
         ORION_STATE.clear()
         log.info("Orion disconnected itself")
-        return {"ok": True, "box": seal(key, {"ok": True, "text": "Forgotten by JARVIS Link too.", "data": None}, reply_aad)}
+        return {"ok": True, "box": seal(key, {"ok": True, "text": "Forgotten by Ryu Link too.", "data": None}, reply_aad)}
     try:
         ok, text, data = orion_op(op, body)
     except Exception as e:
         log.exception("Orion op %s failed", op)
-        ok, text, data = False, f"That failed in JARVIS Link: {e.__class__.__name__}.", None
+        ok, text, data = False, f"That failed in Ryu Link: {e.__class__.__name__}.", None
     if op not in ("wait", "report", "card", "answer"):
         log.info("Orion %s: %s", op, "ok" if ok else "failed")
     now = int(time.time())
@@ -1236,7 +1236,7 @@ def act_list_projects(args):
     for p in all_projects():
         groups.setdefault(p.workspace or "Shortcuts", []).append(p.name)
     if not groups:
-        return True, "No projects found. Add your project folders in the JARVIS Link tray menu, Settings (folders).", []
+        return True, "No projects found. Add your project folders in the Ryu Link tray menu, Settings (folders).", []
     text = "; ".join(f"{w}: " + ", ".join(sorted(n, key=str.lower)[:25]) for w, n in groups.items())
     return True, text, {w: sorted(n, key=str.lower) for w, n in groups.items()}
 
@@ -2580,7 +2580,7 @@ def act_agents(args):
     snap = AGENTS.snapshot(getattr(_request, "device", None))
     if not snap["sessions"]:
         if not agent_hooks_on() and not orion():
-            return True, (f"Not watching AI agents on {PC_NAME}: turn on Watch AI agents in the JARVIS Link tray menu. "
+            return True, (f"Not watching AI agents on {PC_NAME}: turn on Watch AI agents in the Ryu Link tray menu. "
                           "It covers Claude Code, Antigravity and Codex."), snap
         return True, f"No AI agent on {PC_NAME} has reported anything in the last few hours.", snap
     return True, ". ".join(_agent_words(a) for a in snap["sessions"][:6]) + ".", snap
@@ -2618,7 +2618,7 @@ def _clipboard_private() -> bool:
 
 
 def watch_clipboard():
-    """Text copied on this PC goes to the phone's clipboard (while the phone is listening, i.e. JARVIS is running)."""
+    """Text copied on this PC goes to the phone's clipboard (while the phone is listening, i.e. Ryu is running)."""
     _u32.GetClipboardSequenceNumber.restype = wintypes.DWORD
     last = _u32.GetClipboardSequenceNumber()
     while True:
@@ -2721,7 +2721,7 @@ def _ours(entry) -> bool:
 def _write_json(path: Path, data) -> None:
     backup = path.with_name(path.name + ".before-jarvis")
     if path.exists() and not backup.exists():
-        shutil.copy2(path, backup)  # the file as it was before JARVIS Link first touched it
+        shutil.copy2(path, backup)  # the file as it was before Ryu Link first touched it
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
     os.replace(tmp, path)
@@ -3133,7 +3133,7 @@ def advertise():
                 zc = info = None
                 if ips:
                     zc = Zeroconf(interfaces=ips, ip_version=IPVersion.V4Only)
-                    info = ServiceInfo(SERVICE, f"JARVIS Link {AGENT_ID[:8]}.{SERVICE}", port=PORT, parsed_addresses=ips,
+                    info = ServiceInfo(SERVICE, f"Ryu Link {AGENT_ID[:8]}.{SERVICE}", port=PORT, parsed_addresses=ips,
                                        properties={"id": AGENT_ID, "name": PC_NAME})
                     zc.register_service(info)
                 log.info("advertising on %s", ", ".join(ips) or "nothing (no network)")
@@ -3180,7 +3180,7 @@ def run_ui():
     ui: dict = {"win": None}
 
     def icon_image():
-        """JARVIS's robot with LINK on its screen (icon.png, next to this file); a plain ring if it's missing."""
+        """Ryu's robot with LINK on its screen (icon.png, next to this file); a plain ring if it's missing."""
         try:
             return Image.open(Path(__file__).with_name("icon.png")).convert("RGBA")
         except OSError:
@@ -3221,7 +3221,7 @@ def run_ui():
             pass
 
         tk.Label(w, text=APP, bg=BG, fg=TEXT, font=(FONT, 16, "bold")).pack(anchor="w", padx=20, pady=(18, 0))
-        tk.Label(w, text=f"Lets JARVIS on your phone use {PC_NAME} over your home Wi-Fi, or anywhere with Tailscale.",
+        tk.Label(w, text=f"Lets Ryu on your phone use {PC_NAME} over your home Wi-Fi, or anywhere with Tailscale.",
                  bg=BG, fg=DIM, font=(FONT, 10)).pack(anchor="w", padx=20)
 
         # ------------------------------------------------ paired phones
@@ -3349,7 +3349,7 @@ def run_ui():
             if showing:
                 code = ORION_PAIRING.code or ""
                 ocode_num.config(text=f"{' '.join(code[:3])}  ·  {' '.join(code[3:])}")
-                ocode_note.config(text="In Orion, open Settings › Plugins › JARVIS Link (phone) and type this code. "
+                ocode_note.config(text="In Orion, open Settings › Plugins › Ryu Link (phone) and type this code. "
                                        f"Works once, for {max(left, 0) // 60}:{max(left, 0) % 60:02d}.")
                 obutton.pack_forget()
                 if not ocode.winfo_ismapped():
@@ -3375,7 +3375,7 @@ def run_ui():
 
         def idle(message: str | None = None, color: str = DIM):
             qr_label.pack_forget()
-            note.config(text=message or "On your phone: JARVIS → Settings → Abilities → PC link → Scan the laptop's code.", fg=color)
+            note.config(text=message or "On your phone: Ryu → Settings → Abilities → PC link → Scan the laptop's code.", fg=color)
             button.config(text="Show QR code", command=start_pairing)
             state["until"] = 0.0
 
@@ -3446,7 +3446,7 @@ def run_ui():
                     PAIRING.stop()
                     idle("That code expired. Show a new one when you're ready.")
                 else:
-                    note.config(text=f"Scan this with JARVIS on your phone: Settings → Abilities → PC link. "
+                    note.config(text=f"Scan this with Ryu on your phone: Settings → Abilities → PC link. "
                                      f"Works once, for {left // 60}:{left % 60:02d}. "
                                      + ("Same Wi-Fi, or Tailscale." if CONFIG.get("any_network") and tailscale_ips() else "Same Wi-Fi only."), fg=DIM)
             w.after(1000, tick)
@@ -3473,7 +3473,7 @@ def run_ui():
     def paired_done(name):
         def note():
             try:
-                icon.notify(f"Paired with {name}. JARVIS on that phone can now use this PC.", APP)
+                icon.notify(f"Paired with {name}. Ryu on that phone can now use this PC.", APP)
             except Exception:
                 log.exception("tray notice failed")
         jobs.put(note)
@@ -3518,13 +3518,13 @@ def run_ui():
     def toggle_config(key):
         def flip(icon_, item):
             if not update_config(**{key: not CONFIG.get(key, True)}):
-                notice("Changed until JARVIS Link restarts: config.json has a mistake in it, so it wasn't saved.")
+                notice("Changed until Ryu Link restarts: config.json has a mistake in it, so it wasn't saved.")
             jobs.put(icon.update_menu)
         return flip
 
     def set_any_network(on: bool):
         if not update_config(any_network=on):
-            notice("Changed until JARVIS Link restarts: config.json has a mistake in it, so it wasn't saved.")
+            notice("Changed until Ryu Link restarts: config.json has a mistake in it, so it wasn't saved.")
         _tail_cache["at"] = 0.0
         log.info("work on any network: %s", "on" if on else "off")
         if on and not tailscale_ips():
@@ -3619,7 +3619,7 @@ def run_ui():
     icon = pystray.Icon(
         "jarvis_link", icon_image(), APP,
         menu=pystray.Menu(
-            pystray.MenuItem("Open JARVIS Link", lambda i, it: jobs.put(show_window), default=True),
+            pystray.MenuItem("Open Ryu Link", lambda i, it: jobs.put(show_window), default=True),
             pystray.MenuItem("Pair a phone…", lambda i, it: jobs.put(lambda: show_window(pair_now=True))),
             pystray.MenuItem("Connect Orion…", lambda i, it: jobs.put(lambda: show_window(orion_now=True))),
             pystray.MenuItem("Files from phone", lambda i, it: act_open_received({})),

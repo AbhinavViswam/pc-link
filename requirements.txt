@@ -1,4 +1,4 @@
-# Exact versions JARVIS Link was tested with (Python 3.14). setup.bat installs these into .venv.
+# Exact versions Ryu Link was tested with (Python 3.14). setup.bat installs these into .venv.
 # To upgrade: change a version here, run setup.bat, then python test_link.py.
 cryptography==49.0.0
 zeroconf==0.151.3

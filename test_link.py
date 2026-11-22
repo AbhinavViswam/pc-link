@@ -1,4 +1,4 @@
-"""Pairs a pretend phone with the agent and runs a few actions, the way the JARVIS app does. python test_link.py"""
+"""Pairs a pretend phone with the agent and runs a few actions, the way the Ryu app does. python test_link.py"""
 import base64, json, os, secrets, socket, struct, sys, tempfile, threading, time
 
 os.environ["APPDATA"] = tempfile.mkdtemp()  # never touch the real pairing file
@@ -341,7 +341,7 @@ L.save_orion(None)
 assert orion("status", okey) == {"ok": False, "error": "not paired"}
 
 # Phase 2: the phone asks Orion; Orion picks the task up from its wait and answers.
-assert cmd("orion_ask", {"text": "hi"})["text"] == "Orion isn't connected to JARVIS Link on the laptop."
+assert cmd("orion_ask", {"text": "hi"})["text"] == "Orion isn't connected to Ryu Link on the laptop."
 L.ORION_PAIRING.start()
 r, okey = orion_pair(L.ORION_PAIRING.code)
 L.ORION_STATE.seen = 0
@@ -418,7 +418,7 @@ orion("push", okey, what="note", text="x", url="javascript:alert(1)", file={"id"
 ev = L.AGENTS.snapshot()["events"][-1]
 assert "url" not in ev and "file" not in ev
 assert not orion("offer", okey, path=str(outside) + ".nope")["ok"]
-assert not orion("offer", okey, path=str(L.ORION_FILE))["ok"]    # never JARVIS Link's own keys
+assert not orion("offer", okey, path=str(L.ORION_FILE))["ok"]    # never Ryu Link's own keys
 assert not orion("offer", okey, path=str(L.PAIRED_FILE))["ok"]
 
 # Phase 3: Orion gives the phone a task; the phone (listening on agents_wait) answers.
@@ -509,7 +509,7 @@ assert (pv["type"], pv["on"], pv["kinds"], pv["updated"]) == ("privacy", True, [
 assert orion("event", okey, type="privacy", on=False, kinds=["notes"], updated="2026-10-30T11:00:00", follows=True)["ok"]
 ev = L.AGENTS.snapshot()["events"][-1]
 assert (ev["type"], ev["on"], ev["follows"]) == ("privacy", False, True), ev
-# Talking out loud: Orion sends JARVIS's lines, the phone answers each one and can ask for a talk
+# Talking out loud: Orion sends Ryu's lines, the phone answers each one and can ask for a talk
 assert orion("event", okey, type="talk_line", talk="k1", n=1, text="Evening, Orion." * 40, moment="welcome")["ok"]
 ev = L.AGENTS.snapshot()["events"][-1]
 assert (ev["type"], ev["talk"], ev["n"], ev["moment"]) == ("talk_line", "k1", 1, "welcome") and len(ev["text"]) <= 300, ev
@@ -538,7 +538,7 @@ assert old_wait == [[]] and [t["id"] for t in new_wait[0]] == ["t-new"], (old_wa
 L.ORION_STATE.give_back([{"id": "t-back", "deadline": time.time() + 60}])
 assert [t["id"] for t in L.ORION_STATE.take(1)] == ["t-back"]
 
-# A request recorded on the network can't be played again after JARVIS Link restarts.
+# A request recorded on the network can't be played again after Ryu Link restarts.
 nonce = secrets.token_bytes(12)
 assert L.REPLAYS.fresh(nonce) and not L.Replays(L.REPLAYS._path).fresh(nonce)
 
