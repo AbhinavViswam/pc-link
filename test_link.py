@@ -519,6 +519,18 @@ cmd("orion_event", {"type": "talk_request", "moment": "call", "facts": "Rahul", 
 evs = orion("wait", okey, wait_s=0.5)["data"]["tasks"]
 assert [(e["type"], e.get("ok"), e.get("facts")) for e in evs] == [("talk_done", True, None), ("talk_request", None, "Rahul")], evs
 assert not orion("event", okey, type="talk_request", moment="asked")["ok"]   # only the phone asks Orion
+# Protocols: one list both ways, each step cleaned; unknown actions dropped, "on" defaulted
+cmd("orion_event", {"type": "protocols_sync", "first": True, "protocols": [
+    {"id": "p1", "name": "Black", "both": True, "updated": 5, "steps": [
+        {"do": "volume", "value": 0, "on": "both"}, {"do": "format_disk"}, {"do": "lock", "on": "moon"}]},
+    {"name": "no id"}]})
+ps = orion("wait", okey, wait_s=0.5)["data"]["tasks"][0]["protocols"]
+assert [p["id"] for p in ps] == ["p1"] and [s["do"] for s in ps[0]["steps"]] == ["volume", "lock"], ps
+assert ps[0]["steps"][1]["on"] == "both" and ps[0]["steps"][0]["value"] == 0 and ps[0]["updated"] == 5
+assert orion("event", okey, type="protocol_run", pid="p1", name="Black", off=True)["ok"]
+ev = L.AGENTS.snapshot()["events"][-1]
+assert (ev["type"], ev["pid"], ev["off"]) == ("protocol_run", "p1", True), ev
+assert orion("event", okey, type="protocols_sync", protocols=[])["ok"]
 L.ORION_STATE.seen = 0
 assert not cmd("orion_event", {"type": "phone_idle"})["ok"]                 # Orion not running: dropped
 

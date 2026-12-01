@@ -922,9 +922,49 @@ EVENT_FIELDS = {
     "talk_done": {"talk": 16, "n": int, "ok": bool},
     "talk_end": {"talk": 16},
     "talk_stop": {"talk": 16},
+    # Protocols (2026-11-29): named step lists said by name ("protocol black"); one list on both, newest edit wins.
+    "protocols_sync": {"protocols": "protocols", "first": bool},
+    "protocol_run": {"pid": 12, "name": 40, "off": bool},
 }
 ORION_EVENTS = {"activity", "briefing_done", "memory_offer", "memory_request", "privacy",
-                "talk_line", "talk_end", "talk_stop"}   # the ones Orion may send the phone
+                "talk_line", "talk_end", "talk_stop",
+                "protocols_sync", "protocol_run"}   # the ones Orion may send the phone
+# A protocol's steps: only these, each where it may run (phone, pc or both).
+PROTOCOL_ACTIONS = {
+    "volume", "mute", "unmute", "dnd_on", "dnd_off", "media_play", "media_pause", "media_next", "media_previous",
+    "open_app", "say", "wait",
+    "ringer_silent", "ringer_vibrate", "ringer_normal", "flashlight_on", "flashlight_off", "brightness", "focus", "notify",
+    "lock", "show_desktop", "close_app", "open_url",
+}
+PROTOCOL_WHERE = {"both", "phone", "pc"}
+
+
+def clean_protocols(v) -> list:
+    """A protocols list, each cleaned to its own fields: at most 50, 20 steps each."""
+    out = []
+    for p in (v if isinstance(v, list) else [])[:50]:
+        if not isinstance(p, dict) or not p.get("id"):
+            continue
+        steps = []
+        for st in (p.get("steps") if isinstance(p.get("steps"), list) else [])[:20]:
+            if not isinstance(st, dict) or str(st.get("do")) not in PROTOCOL_ACTIONS:
+                continue
+            one = {"do": str(st["do"]), "on": str(st.get("on")) if str(st.get("on")) in PROTOCOL_WHERE else "both"}
+            if st.get("value") is not None:
+                try:
+                    one["value"] = max(0, min(int(st["value"]), 100000))
+                except (TypeError, ValueError):
+                    pass
+            if st.get("text"):
+                one["text"] = _clean(st["text"], 300)
+            steps.append(one)
+        try:
+            updated = int(p.get("updated") or 0)
+        except (TypeError, ValueError):
+            updated = 0
+        out.append({"id": _clean(p["id"], 12), "name": _clean(p.get("name"), 40), "steps": steps,
+                    "both": bool(p.get("both", True)), "updated": updated, "deleted": bool(p.get("deleted"))})
+    return out
 PRIVATE_KINDS = {"relationships", "personal", "preferences", "projects", "wishes", "notes"}
 # One shared memory (user, 2026-10-30): every kind; the phone keeps its private-mode kinds back itself.
 MEMORY_CATEGORIES = {"identity", "preferences", "projects", "relationships", "wishes", "notes", "rules"}
@@ -945,6 +985,8 @@ def clean_event(body: dict, allowed: set[str] | None = None) -> dict | None:
                 out[k] = int(v)
             elif kind is bool:
                 out[k] = bool(v)
+            elif kind == "protocols":
+                out[k] = clean_protocols(v)
             elif kind == "kinds":
                 out[k] = sorted({str(x) for x in (v if isinstance(v, list) else []) if str(x) in PRIVATE_KINDS})
             elif kind is list:
